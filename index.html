@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pinball Critter Siege</title>
+<title>Prime Defense</title>
 <style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <script>
 /* Firebase settings for this game's server. These values are public by design.
@@ -52,7 +52,7 @@ h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted
 .bar{height:8px;border-radius:4px;background:#0f1b13;overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%;width:0;background:var(--moss);transition:width .2s}
 .hpbox{min-width:130px;flex:1 1 130px}
-.btn{font:800 14px var(--body);background:var(--amber);color:#2a1a00;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+.btn{font:800 14px var(--body);background:var(--amber);color:#2a1a00;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.42);transform:translateY(0);transition:transform .06s,box-shadow .06s,filter .1s;-webkit-tap-highlight-color:transparent}
 .btn:hover{filter:brightness(1.08)}
 .btn:disabled{opacity:.45;cursor:default;filter:none}
 .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
@@ -255,11 +255,21 @@ body.noscroll{overflow:hidden}
 .sheetBody{padding:14px;min-width:0}
 </style>
 
+<style>
+/* buttons press down like real ones and spring back on release */
+.btn:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.42);filter:brightness(.95)}
+.btn:disabled{box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.spot{transition:transform .06s,box-shadow .06s,filter .1s}
+.spot:active{transform:translate(-50%,-50%) translateY(3px);box-shadow:0 0 0 #4e3318,0 2px 6px rgba(0,0,0,.35);filter:brightness(.95)}
+button:not(.btn):not(.spot):not(:disabled):active{transform:translateY(2px)}
+@media(prefers-reduced-motion:reduce){.btn,.spot{transition:none}}
+</style>
+
 
 <div class="wrap">
 <header class="top">
   <div>
-    <h1>Pinball Critter Siege</h1>
+    <h1>Prime Defense</h1>
     <p class="sub">Clear levels, drop coins down the Galton board, recruit elemental warriors, feed them energy to rank up, arm them and evolve them.</p>
   </div>
   <div class="share"><claude-people></claude-people><claude-share></claude-share></div>
@@ -628,6 +638,8 @@ const RAR=[
 ];
 const RANKS=['E','D','C','B','A','S','S+'];
 const RMULT=[1,1.3,1.7,2.2,2.9,3.8,5];
+/* rarity is fixed when a warrior is recruited and never rises. Each rarity multiplies attack, defense and health, so a maxed Rare stays stronger than a maxed Common. */
+const RARM=[1,1.25,1.6,2.1,2.8,3.8,5.5];
 const STARUP=1.22;               /* every star multiplies all stats by this */
 const FORMM=[1,1.35,1.8];        /* stat multiplier per evolution form */
 const EVO1=8,EVO2=15;            /* stars needed for the two evolutions */
@@ -1183,8 +1195,8 @@ function rangeLabel(r){return r<=100?'melee':r<=330?'mid range':'long range';}
 function derive(w){
   const L=LINEBY[w.line];
   w.el=L.el;w.sp=L.sp;w.v=L.v||0;w.kind=L.kind;w.form=formOf(w.stars);
-  w.tier=Math.min(w.prime?6:5,w.stars-1);w.name=L.names[w.form];
-  const K=KIND[w.kind],B=SPB[w.sp],sm=Math.pow(STARUP,w.stars-1)*FORMM[w.form];
+  w.rar=w.prime?6:Math.min(5,Math.max(0,w.rar|0));w.tier=w.rar;w.name=L.names[w.form];
+  const K=KIND[w.kind],B=SPB[w.sp],sm=Math.pow(STARUP,w.stars-1)*FORMM[w.form]*RARM[w.rar];
   const em=S.eb[w.el]||[1,1,1],lm=Math.pow(LVLMUL,S.plvl-1);
   w.atk=K.atk*B.atk*RMULT[w.rk[0]]*sm*em[0]*lm;
   w.def=K.def*B.def*RMULT[w.rk[1]]*sm*em[1]*lm;
@@ -1193,8 +1205,8 @@ function derive(w){
   w.maxhp=mh;w.hp=Math.min(mh,Math.max(0,ratio*mh));
   w.rate=K.rate*(B.rate||1);w.range=K.range;w.splash=K.splash;w.al=null;
 }
-function newW(line,stars,rk,prime){
-  const w={key:S.nextKey++,line,stars,rk:rk.slice(),pg:[0,0,0],placed:false,lane:0,col:0,prime:prime||null,weapon:null,
+function newW(line,stars,rk,prime,rar){
+  const w={key:S.nextKey++,line,stars,rar:rar|0,rk:rk.slice(),pg:[0,0,0],placed:false,lane:0,col:0,prime:prime||null,weapon:null,
     seed:Math.random()*100,cd:0,atkT:0,hurt:0,down:false,acd:{},hp:0,maxhp:0};
   derive(w);w.hp=w.maxhp;return w;
 }
@@ -1310,7 +1322,7 @@ const SKEY='pinball-critter-siege-v4';
 function snapshot(){
   return ({level:S.level,coins:S.coins,tokens:S.tokens,energy:S.energy,luck:S.luck,wluck:S.wluck,auto:S.auto,speed:S.speed,
     cnt:S.cnt,qs:S.quests,qk:S.qk,nk:S.nextKey,plvl:S.plvl,pxp:S.pxp,cp:S.cp,eb:S.eb,tut:S.tutDone,found:S.found,wfound:S.wfound,pulls:S.pulls,
-    roster:S.roster.map(w=>({key:w.key,line:w.line,stars:w.stars,rk:w.rk,pg:w.pg,p:w.placed,l:w.lane,c:w.col,prime:w.prime})),
+    roster:S.roster.map(w=>({key:w.key,line:w.line,stars:w.stars,rar:w.rar,rk:w.rk,pg:w.pg,p:w.placed,l:w.lane,c:w.col,prime:w.prime})),
     weapons:S.weapons.map(it=>({key:it.key,type:it.type,tier:it.tier,prime:it.prime,eq:it.eq}))});
 }
 function save(){const j=snapshot();j.savedAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(j));}catch(e){}cloudSaveSoon(j);}
@@ -1334,7 +1346,8 @@ function applySave(j){
     j.roster.forEach(r=>{
       if(!LINEBY[r.line]||!Array.isArray(r.rk)||r.rk.length!==3)return;
       const st=Math.min(EVO2,Math.max(1,r.stars|0));
-      const w=newW(r.line,st,r.rk.map(v=>Math.min(6,Math.max(0,v|0))),r.prime||null);
+      const rar0=typeof r.rar==='number'?r.rar:Math.min(r.prime?6:5,st-1);/* saves from before fixed rarity keep the rarity they had */
+      const w=newW(r.line,st,r.rk.map(v=>Math.min(6,Math.max(0,v|0))),r.prime||null,rar0);
       w.key=r.key|0||w.key;if(Array.isArray(r.pg))w.pg=r.pg.map(v=>v?1:0).slice(0,3);
       const key=r.l+'-'+r.c;
       if(r.p&&r.l>=0&&r.l<5&&r.c>=0&&r.c<3&&!used.has(key)){used.add(key);w.placed=true;w.lane=r.l;w.col=r.c;}
@@ -1352,7 +1365,7 @@ function applySave(j){
   }catch(e){return false;}
 }
 /* every player starts with five Common warriors, one of each element */
-function starterWarriors(){EL.forEach(el=>{S.roster.push(newW(pick(LINES.filter(L=>L.el===el)).id,1,[0,0,0]));});}
+function starterWarriors(){EL.forEach(el=>{S.roster.push(newW(pick(LINES.filter(L=>L.el===el)).id,1,[0,0,0],null,0));});}
 
 /* ---------- levels and chapters ---------- */
 const ELZ={plant:'Overgrown',snow:'Frozen',fire:'Scorched',water:'Flooded',lightning:'Storm-charged'};
@@ -1695,7 +1708,7 @@ function updateInfo(){
   box.hidden=false;
   const n=$('iName');n.textContent=w.name;n.style.color=RAR[w.tier].c;
   fillStars($('iStars'),w.stars,false);
-  $('iMeta').textContent=RAR[w.tier].n+' · '+ELN[w.el]+' type · '+(w.form?'Evolution '+(w.form===2?'II':'I')+' · ':'')+'weak to '+ELN[WEAK[w.el]]+', strong against '+ELN[strongVs(w.el)];
+  $('iMeta').textContent=RAR[w.tier].n+' (power x'+RARM[w.tier]+') · '+ELN[w.el]+' type · '+(w.form?'Evolution '+(w.form===2?'II':'I')+' · ':'')+'weak to '+ELN[WEAK[w.el]]+', strong against '+ELN[strongVs(w.el)];
   $('iAtk').textContent=rkv(w.rk[0],w.atk);$('iDef').textContent=rkv(w.rk[1],w.def);
   $('iSpd').textContent=w.rate.toFixed(1)+'/s';
   atkList($('iAtks'),w);
@@ -1894,7 +1907,7 @@ function updateHome(){
 /* ---------- home base: the outdoor yard ---------- */
 const HW=760,HH=460;
 const hc=$('home'),hcx=setup(hc,HW,HH);
-const POOL={x:440,y:398,rx:105,ry:37},LADDER=174,CREW_MAX=30;
+const POOL={x:440,y:398,rx:105,ry:37},LADDER=174,CREW_MAX=10;
 const inPool=(x,y,k)=>{const dx=(x-POOL.x)/(POOL.rx*k),dy=(y-POOL.y)/(POOL.ry*k);return dx*dx+dy*dy<1;};
 let crew=[],crewT=0;
 function refreshCrew(){
@@ -2078,7 +2091,7 @@ function drawHome(){
   const c=hcx,t=S.t;
   const night=drawYard(c,t);
   /* warriors, back to front */
-  const sz=crew.length>20?16:crew.length>12?18:20;
+  const sz=22;
   const list=crew.filter(w=>w.hx!==undefined).sort((a,b)=>a.hy-b.hy);
   for(const w of list){
     const swim=w.act==='swim'&&inPool(w.hx,w.hy,1.02);
@@ -2180,7 +2193,7 @@ function notifyLoss(){
     document.querySelector('.tab[data-s=battle]').classList.add('alert');
   }
   toast(msg,false);beep();
-  try{if(window.Notification&&Notification.permission==='granted')new Notification('Pinball Critter Siege',{body:msg});}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('Prime Defense',{body:msg});}catch(e){}
 }
 $('alertGo').addEventListener('click',()=>go('battle'));
 $('alertX').addEventListener('click',hideAlert);
@@ -2190,7 +2203,7 @@ let db=null,user=null,myId=null,primeReady=false;
 const owners={},wowners={};
 function syncOwned(){
   if(!myId)return;let added=false;
-  PR.forEach(p=>{if(owners[p.id]===myId&&!S.roster.some(w=>w.prime===p.id)){S.roster.push(newW('prime-'+p.id,7,[6,6,6],p.id));added=true;}});
+  PR.forEach(p=>{if(owners[p.id]===myId&&!S.roster.some(w=>w.prime===p.id)){S.roster.push(newW('prime-'+p.id,7,[6,6,6],p.id,6));added=true;}});
   WPR.forEach(p=>{if(wowners[p.id]===myId&&!S.weapons.some(i=>i.prime&&i.type===p.id)){newItem(p.id,6,true);added=true;}});
   if(added){renderBench();S.dirty=true;}
 }
@@ -2279,11 +2292,11 @@ async function rollWarrior(){
     else if(!free.length){tier=5;note='Every Prime warrior already has an owner, so you got a Mythic.';}
     else{
       const p=pick(free),r=await claimPrime('primes',p.id,owners);
-      if(r.ok){w=S.roster.find(x=>x.prime===p.id)||newW('prime-'+p.id,7,[6,6,6],p.id);if(!S.roster.includes(w))S.roster.push(w);}
+      if(r.ok){w=S.roster.find(x=>x.prime===p.id)||newW('prime-'+p.id,7,[6,6,6],p.id,6);if(!S.roster.includes(w))S.roster.push(w);}
       else{tier=5;note=r.why==='taken'?'A Prime stirred, but another player claimed it first. You got a Mythic.':'The Prime claim did not go through, so you got a Mythic.';}
     }
   }
-  if(!w){w=newW(pick(LINES).id,tier+1,[tier,tier,tier]);S.roster.push(w);}
+  if(!w){w=newW(pick(LINES).id,tier+1,[tier,tier,tier],null,tier);S.roster.push(w);}
   if(w.tier>=4)S.luck=0;
   w.isNew=!((S.found[w.line]|0)&1);S.pulls[w.line]=(S.pulls[w.line]|0)+1;markFound();
   if(w.tier>=4)postNews('warrior',w.name,w.tier);
@@ -3044,7 +3057,7 @@ async function redeemLobby(){
   const lines=LINES.map(L=>[L.id,null]).concat(PR.map(p=>['prime-'+p.id,p.id]));
   for(const [lid,pr] of lines){
     let w=S.roster.find(x=>x.line===lid);
-    if(!w){w=newW(lid,EVO2,[6,6,6],pr);S.roster.push(w);}
+    if(!w){w=newW(lid,EVO2,[6,6,6],pr,pr?6:5);S.roster.push(w);}
     w.stars=EVO2;w.rk=[6,6,6];w.pg=[0,0,0];derive(w);w.hp=w.maxhp;w.down=false;nw++;
   }
   S.roster.forEach(w=>{if(w.stars<EVO2||w.rk.some(r=>r<6)){w.stars=EVO2;w.rk=[6,6,6];w.pg=[0,0,0];derive(w);w.hp=w.maxhp;}});
@@ -3063,7 +3076,7 @@ $('lobbyCode').addEventListener('keydown',e=>{if(e.key==='Enter')redeemLobby();}
 
 /* ----- tutorial ----- */
 const TUT=[
- ['home','Welcome to Pinball Critter Siege','Defend your base from zombie hordes. Clear levels to earn coins, drop the coins down a pinball board to win tokens, spend tokens to recruit warriors and weapons, then feed and evolve them. You start with five Common warriors, one of each element. This tour covers every screen and takes about two minutes. You can skip it any time and replay it from Profile.'],
+ ['home','Welcome to Prime Defense','Defend your base from zombie hordes. Clear levels to earn coins, drop the coins down a pinball board to win tokens, spend tokens to recruit warriors and weapons, then feed and evolve them. You start with five Common warriors, one of each element. This tour covers every screen and takes about two minutes. You can skip it any time and replay it from Profile.'],
  ['home','Your yard','This is your base, an outdoor yard with a treehouse, a pool, a garden and a hatchery. Your warriors swim, water the garden, nap and climb to the treehouse. Tap one to see its stats. Every place in the game is a sign in the yard: tap it to open that place, and tap Back to the yard (or press Escape) to return. The bar under the top stats is your account level.'],
  ['battle','Levels and zombies','Pick warriors from the bench and tap a slot to place them. There are 5 lanes with 3 slots each. Press Start level. Zombies walk toward your base on the left, and each one that gets through costs base health. Clearing a level pays coins, energy bars and XP. Every 15th level is a boss. A warrior that is knocked out rests until the level ends.'],
  ['battle','Elements','Five elements form a circle: plant is weak to snow, snow to fire, fire to water, water to lightning, and lightning to plant. Hitting a weak target deals x1.75 damage, hitting a resistant one only x0.6. The same element of zombie appears for 15 levels in a row and ends with a boss, then changes. Every 75 levels (5 bosses) starts a new chapter with a new theme and scenery.'],
@@ -3072,7 +3085,7 @@ const TUT=[
  ['recruit','Recruiting warriors','Recruit costs 10 tokens and hatches a random warrior. Rarity goes Common, Uncommon, Rare, Epic, Legendary, Mythic, Prime, and each rarity has its own hatch animation. Mythic and Prime are extremely rare. Recruit x10 costs 100 tokens and skips the animation. Higher rarity starts with more stars and better ranks. A Prime warrior can belong to only one player in the whole game.'],
  ['recruit','Weapon draws','Draw a weapon for 25 tokens. Weapons also run Common to Prime, and Prime weapons are one-owner too. Each weapon has its own ability and only fits a warrior of the same element. An armed warrior gets a second attack on a cooldown, stronger with higher weapon rarity.'],
  ['warriors','Feeding and ranks','Energy bars come from clearing levels and quests. On the Warriors screen, Feed spends one energy bar and ranks up one random attribute: Strength, Defense or HP. Ranks go E, D, C, B, A, S, S+. When all three attributes have risen at least once, the warrior gains a star and a big stat boost.'],
- ['warriors','Stars','Stars show as bronze for 1 to 5, then silver replaces them one by one for 6 to 10, then gold for 11 to 15. Fifteen stars is the maximum. A star does not change rarity; it multiplies all stats.'],
+ ['warriors','Stars','Stars show as bronze for 1 to 5, then silver replaces them one by one for 6 to 10, then gold for 11 to 15. Fifteen stars is the maximum. A star never changes rarity. It multiplies stats, and each rarity has its own power multiplier, so a fully maxed Rare is still stronger than a fully maxed Common.'],
  ['warriors','Evolution','At 8 stars a warrior evolves into its second form, and at 15 stars into its final form, which cannot be upgraded further. Each evolution gives a new name, a cooler look and a new attack. A fully evolved, armed warrior has 4 attacks: basic, weapon and two evolution attacks.'],
  ['warriors','Weapons and Quick equip','Equip a weapon from the warrior detail panel. Quick equip (a button at the top of the Treehouse) gives the best weapon of each element to your strongest warrior of that element, putting your battle lineup first. Locked attacks show greyed out with what unlocks them.'],
  ['quests','Quests','Nine quests ask you to defeat zombies, clear levels, beat bosses, drop balls, recruit, feed, raise stars, evolve and draw weapons. Rewards are coins, tokens or energy plus XP. After you claim one it returns with a bigger goal and a bigger prize. A red mark on the quest board means something is ready.'],
