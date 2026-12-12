@@ -24,7 +24,7 @@ window.PCS_FIREBASE = {
 </head>
 <body>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@400;700;800&display=swap">
 <style>
 /* Layout: header, status bar, six screen tabs (Home, Battle, Pinball, Recruit, Warriors, Quests). Night-arcade look; the battle and home scenery change with each 75-level chapter. */
 :root{
@@ -264,24 +264,6 @@ body.noscroll{overflow:hidden}
 button:not(.btn):not(.spot):not(:disabled):active{transform:translateY(2px)}
 @media(prefers-reduced-motion:reduce){.btn,.spot{transition:none}}
 </style>
-<style>
-/* ===== pixel look ===== */
-:root{--display:'Press Start 2P','Pixelify Sans',monospace;--body:'Pixelify Sans','Press Start 2P',monospace}
-*,*::before,*::after{border-radius:0!important;-webkit-font-smoothing:none;font-smooth:never;text-shadow:none}
-body{font-family:var(--body);font-size:15px;letter-spacing:.2px;
-  background-image:repeating-conic-gradient(rgba(255,255,255,.03) 0 25%,transparent 0 50%);background-size:8px 8px}
-h1,h2,h3,.disp,.logo{font-family:var(--display)!important;font-weight:400!important;line-height:1.5}
-h1{font-size:18px!important}h2{font-size:13px!important}h3{font-size:11px!important}
-canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;border:3px solid #0a140d!important}
-.world canvas,.card canvas,.info canvas,.mini canvas,.wres canvas,.vrow canvas,.jent canvas{border:0!important}
-.btn,button,.tab,.spot,.chip,.pill,input,select,textarea{font-family:var(--body)!important;font-weight:700;border-width:3px!important;border-style:solid;border-color:#0a140d;
-  box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.18),0 4px 0 #0a140d!important;background-image:none!important}
-.btn:active,button:active,.spot:active,.tab:active{transform:translateY(4px)!important;box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.18),0 0 0 #0a140d!important}
-.panel,.card,.sheet,.box,.modal,.dock,.info,.vrow,.jent,.mini,.wres,.q,.news,.row{border-width:3px!important;border-style:solid;border-color:#0a140d;
-  box-shadow:inset -3px -3px 0 rgba(0,0,0,.3),inset 3px 3px 0 rgba(255,255,255,.1)!important;background-image:none}
-.bar,.xp,.xpbar,.hp,.fill,progress{background-image:none!important}
-.bar>i,.xp>i,.fill,.xpfill{background-image:none!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.3)}
-</style>
 
 
 <div class="wrap">
@@ -358,7 +340,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
     <p class="hint" id="hint"></p>
     <div id="slot-battle">
       <div class="info" id="info" hidden>
-        <canvas id="iPort" width="65" height="65"></canvas>
+        <canvas id="iPort" width="260" height="260"></canvas>
         <div>
           <div class="ititle"><b id="iName"></b><span id="iStars"></span></div>
           <div class="imeta" id="iMeta"></div>
@@ -408,7 +390,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
         </div>
       </div>
       <div id="wRes" class="wres" hidden>
-        <canvas id="wResC" width="88" height="88"></canvas>
+        <canvas id="wResC" width="176" height="176"></canvas>
         <div><b id="wResN"></b><div id="wResM" class="note" style="margin:2px 0"></div><div id="wResD" class="note" style="margin:2px 0;color:var(--ink)"></div></div>
       </div>
       <div id="tenWrap" hidden>
@@ -434,7 +416,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
         <div id="wEmpty" class="empty">Pick a warrior from the list to feed, arm or inspect it.</div>
         <div id="wBody" hidden>
           <div class="wtop">
-            <canvas id="wPort" width="70" height="70"></canvas>
+            <canvas id="wPort" width="280" height="280"></canvas>
             <div>
               <div class="wname" id="wName"></div>
               <div class="wsub" id="wSub"></div>
@@ -1192,13 +1174,7 @@ const S={roster:[],weapons:[],zombies:[],fx:[],level:1,phase:'prep',queue:[],tot
   coins:5,tokens:0,energy:3,luck:0,wluck:0,sel:null,wsel:null,log:[],t:0,reveal:null,leaked:false,kills:0,recruiting:false,dirty:false,screen:'home',speed:1,auto:true,
   cnt:{kills:0,clears:0,bosses:0,drops:0,recruits:0,feeds:0,stars:0,evos:0,draws:0},quests:[],qk:{},nextKey:1,found:{},wfound:{},pulls:{},plvl:1,pxp:0,cp:0,tutDone:false,locked:false,
   eb:{plant:[1,1,1],snow:[1,1,1],fire:[1,1,1],water:[1,1,1],lightning:[1,1,1]}};
-function pxFont(f){const m=/(\d+(?:\.\d+)?)px/.exec(f||'');const s=m?parseFloat(m[1]):12;return '400 '+Math.max(16,Math.round(s*1.15/2)*2)+'px "Pixelify Sans","Press Start 2P",monospace';}
-/* pixel look: canvases keep a half-size backing store and the browser scales it up with hard edges */
-function setup(cv,w,h){const d=.5;cv.width=Math.round(w*d);cv.height=Math.round(h*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.imageSmoothingEnabled=false;
-  const ft=c.fillText.bind(c),st=c.strokeText.bind(c);
-  c.fillText=function(t,x,y,m){c.font=pxFont(c.font);ft(t,x,y);};
-  c.strokeText=function(t,x,y,m){c.font=pxFont(c.font);st(t,x,y);};
-  return c;}
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return c;}
 const FW=640,FH=360,FY0=20,LH=64,SLOT=[70,140,210];
 const fc=$('field'),fx=setup(fc,FW,FH);
 const rv=$('rev'),rx=setup(rv,FW,FH);
@@ -1691,8 +1667,8 @@ function drawField(){
 function cardEl(w,sel,onclick){
   const b=document.createElement('button');b.type='button';
   b.className='card'+(sel?' sel':'')+(w.down?' down':'');
-  const cv=document.createElement('canvas');cv.width=56;cv.height=56;
-  const cc=cv.getContext('2d');cc.scale(.5,.5);drawW(cc,56,60,24,w,{});badge(cc,94,16,12,w.el);
+  const cv=document.createElement('canvas');cv.width=112;cv.height=112;
+  const cc=cv.getContext('2d');drawW(cc,56,60,24,w,{});badge(cc,94,16,12,w.el);
   const nm=document.createElement('span');nm.className='nm';nm.textContent=w.name;
   const rr=document.createElement('span');rr.className='rr';rr.style.color=RAR[w.tier].c;rr.textContent=RAR[w.tier].n;
   const st=document.createElement('span');st.className='st';st.appendChild(starsEl(w.stars,true));
@@ -1743,7 +1719,7 @@ function updateInfo(){
 function tickInfo(){const w=S.sel;if(w&&!$('info').hidden)$('iHp').textContent=RANKS[w.rk[2]]+' · '+Math.ceil(w.hp)+' / '+w.maxhp;}
 function drawPortrait(){
   const w=S.sel;if(!w||$('info').hidden)return;
-  const c=ic;c.setTransform(.5,0,0,.5,0,0);c.clearRect(0,0,130,130);
+  const c=ic;c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,130,130);
   drawW(c,65,72,30,w,{t:S.t});elemFx(c,w.el,65,72,30,S.t,w.seed);badge(c,108,18,11,w.el);
 }
 $('iBench').addEventListener('click',()=>{if(S.sel&&S.sel.placed){S.sel.placed=false;S.dirty=true;renderBench();updateInfo();updateHint();}});
@@ -1893,7 +1869,7 @@ function drawEvo(dt){
 }
 function drawWarPortrait(){
   const w=S.wsel;if(!w||S.screen!=='warriors'||$('wBody').hidden)return;
-  const c=wpc;c.setTransform(.5,0,0,.5,0,0);c.clearRect(0,0,140,140);
+  const c=wpc;c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,140,140);
   drawW(c,70,78,32,w,{t:S.t});elemFx(c,w.el,70,78,32,S.t,w.seed);badge(c,118,18,12,w.el);
   if(w.flash>0){c.fillStyle='rgba(255,255,255,'+(w.flash*.7)+')';c.fillRect(0,0,140,140);w.flash=Math.max(0,w.flash-.03);}
 }
@@ -2241,7 +2217,7 @@ async function renderVault(){
   };
   PR.forEach(p=>{
     const row=document.createElement('div');row.className='vrow'+(owners[p.id]&&owners[p.id]===myId?' mine':'');
-    const cv=document.createElement('canvas');cv.width=48;cv.height=48;const cc=cv.getContext('2d');cc.scale(.5,.5);
+    const cv=document.createElement('canvas');cv.width=96;cv.height=96;const cc=cv.getContext('2d');
     drawW(cc,48,52,22,{sp:p.sp,tier:6,el:p.el,kind:p.kind,form:0,seed:1},{});badge(cc,80,16,11,p.el);
     const tx=document.createElement('div');tx.style.minWidth='0';
     const nm=document.createElement('div');nm.className='nm';nm.textContent=p.names[0];
@@ -2251,7 +2227,7 @@ async function renderVault(){
   });
   WPR.forEach(p=>{
     const row=document.createElement('div');row.className='vrow'+(wowners[p.id]&&wowners[p.id]===myId?' mine':'');
-    const cv=document.createElement('canvas');cv.width=48;cv.height=48;const cc=cv.getContext('2d');cc.scale(.5,.5);
+    const cv=document.createElement('canvas');cv.width=96;cv.height=96;const cc=cv.getContext('2d');
     cc.translate(48,76);cc.rotate(.35);drawWeapon(cc,p.shape,64,ELC[p.el],6);
     const tx=document.createElement('div');tx.style.minWidth='0';
     const nm=document.createElement('div');nm.className='nm';nm.textContent=p.name;
@@ -2355,7 +2331,7 @@ async function recruit10(){
   const box=$('tenRes');box.replaceChildren();
   got.forEach(w=>{
     const d=document.createElement('div');d.className='mini';d.style.borderColor=RAR[w.tier].c;
-    const cv=document.createElement('canvas');cv.width=52;cv.height=52;const cc=cv.getContext('2d');cc.scale(.5,.5);drawW(cc,52,58,23,w,{});badge(cc,88,14,10,w.el);
+    const cv=document.createElement('canvas');cv.width=104;cv.height=104;const cc=cv.getContext('2d');drawW(cc,52,58,23,w,{});badge(cc,88,14,10,w.el);
     const nm=document.createElement('span');nm.className='nm';nm.textContent=w.name+(w.isNew?' (NEW)':'');
     const rr=document.createElement('span');rr.className='rr';rr.style.color=RAR[w.tier].c;rr.textContent=RAR[w.tier].n;
     d.append(cv,nm,rr);box.appendChild(d);
@@ -2385,7 +2361,7 @@ async function drawWeaponRoll(){
   if(it.tier>=4)postNews('weapon',wdef(it).name,it.tier);
   S.cnt.draws++;S.recruiting=false;S.dirty=true;
   const d=wdef(it),a=AB[d.ab];
-  const cv=$('wResC'),c=cv.getContext('2d');c.setTransform(.5,0,0,.5,0,0);c.clearRect(0,0,176,176);
+  const cv=$('wResC'),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
   c.fillStyle=RAR[it.tier].c+'30';c.beginPath();c.arc(88,88,80,0,TAU);c.fill();c.strokeStyle=RAR[it.tier].c;c.lineWidth=3;c.stroke();
   c.save();c.translate(88,140);c.rotate(.4);drawWeapon(c,d.shape,120,ELC[d.el],it.tier);c.restore();
   const n=$('wResN');n.textContent=d.name;n.style.color=RAR[it.tier].c;
@@ -2562,14 +2538,14 @@ function markFound(){
 }
 function silhouette(c,w,h){c.globalCompositeOperation='source-atop';c.fillStyle='#0a0f1e';c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';c.fillStyle='rgba(200,210,240,.55)';c.font='800 26px Nunito,sans-serif';c.textAlign='center';c.fillText('?',w/2,h/2+10);}
 function warriorArt(L,bits,size){
-  const cv=document.createElement('canvas');cv.width=48;cv.height=48;const c=cv.getContext('2d');c.scale(.5,.5);
+  const cv=document.createElement('canvas');cv.width=96;cv.height=96;const c=cv.getContext('2d');
   const found=bits&1,form=bits&4?2:bits&2?1:0;
   critter(c,48,52,size||22,L.sp,L.prime?6:found?(form===2?5:form===1?4:2):2,{el:L.el,v:L.v,kind:L.kind,form:found?form:0,seed:3});
   if(!found)silhouette(c,96,96);
   return cv;
 }
 function weaponArt(d,tier,found){
-  const cv=document.createElement('canvas');cv.width=48;cv.height=48;const c=cv.getContext('2d');c.scale(.5,.5);
+  const cv=document.createElement('canvas');cv.width=96;cv.height=96;const c=cv.getContext('2d');
   c.save();c.translate(48,78);c.rotate(.35);drawWeapon(c,d.shape,66,ELC[d.el],found?tier:2);c.restore();
   if(!found)silhouette(c,96,96);
   return cv;
